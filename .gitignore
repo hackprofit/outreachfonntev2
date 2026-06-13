@@ -1,0 +1,26 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Android
+app/build/
+build/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Gradle cache (tapi JANGAN ignore gradlew dan gradle-wrapper.jar)
+.gradle/
+
+# IntelliJ
+*.iml
+*.ipr
+.idea/

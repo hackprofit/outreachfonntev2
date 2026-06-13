@@ -1,0 +1,79 @@
+name: Build Debug APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: gradle
+
+      # Install Gradle 8.9 langsung — bypass gradlew/wrapper sepenuhnya
+      - name: Setup Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # Build pakai `gradle` command (bukan ./gradlew) — tidak butuh wrapper jar
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx2g -Dorg.gradle.daemon=false"
+
+      - name: Rename APK
+        run: |
+          mkdir -p artifacts
+          cp app/build/outputs/apk/debug/app-debug.apk \
+             artifacts/AIOutreachPro-v2.0.${{ github.run_number }}.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIOutreachPro-debug-v2
+          path: artifacts/AIOutreachPro-v2.0.${{ github.run_number }}.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0.${{ github.run_number }}
+          name: "AI Outreach Pro v2.0.${{ github.run_number }}"
+          body: |
+            ## AI Outreach Pro v2.0
+
+            ### ✨ Fitur Baru
+            - Integrasi Fonnte: kirim pesan WhatsApp otomatis
+            - Mode Manual vs Otomatis (Fonnte) di Pengaturan
+            - Test koneksi API key langsung dari app
+            - Filter kontak by kategori di Campaign
+            - Select All kontak sekaligus
+
+            ### 🐛 Perbaikan Bug
+            - Fix analytics Per Platform selalu 0
+            - Fix tombol Kirim langsung mark-sent tanpa konfirmasi
+            - Fix CSV parser untuk nilai mengandung koma
+            - Fix validasi dan normalisasi nomor WA otomatis
+
+            ### 📦 Download
+            APK tersedia di bagian Assets di bawah.
+          files: artifacts/AIOutreachPro-v2.0.${{ github.run_number }}.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
